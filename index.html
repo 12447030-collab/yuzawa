@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>湯沢旅行 集金チェック</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A group trip payment checklist: one row per traveler with a checkbox for each cost (shinkansen legs and a villa night), status pills for unpaid, partly paid and done, and the amount each person still owes to whom. Clean white table UI like an order-tracking admin screen, with progress cards per cost and a cost summary below. Also called a collection tracker or money checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday money tool between friends: calm, exact, nothing loud
+   IDEA an order-tracking admin table: one row per person, each cost a lane with a checkbox, status pill per row
+   PICTURE the checklist table itself, under three small lane progress cards
+   COLOUR pure white, near-black ink and checkboxes, cool grey rules; pills in green / amber / red; one snow-blue for progress
+   TYPE Inter + Noto Sans JP throughout, weight contrast instead of size
+   LAYOUT laptop: title + total owed, three cards in a row, filter tabs, table, cost summary. Phone: cards stack, each person becomes a card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#16181b,#eceef1);--sub:light-dark(#6b7280,#9aa1ab);--faint:light-dark(#c4c9d0,#4a5058);--rule:light-dark(#eceef1,#25292e);--head:light-dark(#f5f6f8,#1a1d21);--card:light-dark(#ffffff,#16191c);--blue:light-dark(#3b82c4,#6aa8e0);--g-bg:light-dark(#e7f6ec,#163322);--g:light-dark(#18794e,#5fd08f);--a-bg:light-dark(#fff3d6,#3a2f12);--a:light-dark(#9a6100,#f0c25a);--r-bg:light-dark(#fde8e8,#3b1a1a);--r:light-dark(#c0362c,#f08a80);--n-bg:light-dark(#f0f1f3,#24282d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-bottom:22px}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.lead{color:var(--sub);margin:0;font-size:14px}
+.owed{text-align:right}
+.owed b{display:block;font-size:clamp(26px,4vw,34px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.owed span{color:var(--sub);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.card{border:1px solid var(--rule);border-radius:12px;padding:16px 18px;background:var(--card)}
+.card h2{font-size:14px;margin:0;font-weight:600}
+.card .to{color:var(--sub);font-size:13px}
+.card .nums{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 8px;gap:8px}
+.card .nums b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .nums span{color:var(--sub);font-size:13px;white-space:nowrap}
+.bar{height:6px;border-radius:6px;background:var(--head);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:6px;transition:width .4s}
+.rate{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)}
+.rate input{font:inherit;font-size:16px;width:7.5em;padding:6px 10px;border:1px solid var(--faint);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.rate input:focus-visible,.tab:focus-visible,.cb:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.bar-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);margin-bottom:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{font:inherit;font-size:14px;background:none;border:0;border-bottom:2px solid transparent;padding:10px 10px 11px;color:var(--sub);cursor:pointer;min-height:44px}
+.tab[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+.tab em{font-style:normal;font-size:12px;color:var(--sub);margin-left:4px}
+.sync{font-size:12px;color:var(--sub)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--head);color:var(--sub);font-weight:500;font-size:13px;text-align:left;padding:10px 14px;vertical-align:bottom}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+th small{display:block;color:var(--ink);font-weight:600;font-size:13px}
+td{padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:middle}
+td.name{font-weight:600;white-space:nowrap}
+td.lane{text-align:left}
+td.rest{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rest div{font-size:14px}.rest .z{color:var(--faint)}
+.rest b{font-weight:600}
+.na{color:var(--faint)}
+.chk{display:inline-flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.cb:disabled{cursor:default;opacity:1}
+.cb:disabled:hover{border-color:var(--faint)}
+.cb:checked:disabled:hover{border-color:var(--ink)}
+.tools{display:flex;align-items:center;gap:12px}
+.edit{font:inherit;font-size:13px;min-height:36px;padding:0 14px;border:1px solid var(--faint);border-radius:8px;background:var(--bg);color:var(--sub);cursor:pointer}
+.editing .edit{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.enote{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:var(--a-bg);color:var(--a);font-size:13px;font-weight:500}
+.editing .cb:not(:disabled){border-color:var(--ink)}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.35);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg-box{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(380px,100%);box-shadow:0 10px 40px rgb(0 0 0/.18)}
+.dlg-box h2{margin:0 0 6px;font-size:18px}
+.dlg-box p{margin:0 0 14px;color:var(--sub);font-size:14px}
+.dlg-box label{font-size:13px;color:var(--sub)}
+.dlg-box input{display:block;width:100%;font:inherit;font-size:16px;padding:10px 12px;margin-top:4px;border:1px solid var(--faint);border-radius:8px;background:var(--bg);color:var(--ink)}
+.dlg-box .err{color:var(--r);min-height:1.4em;margin:8px 0 0}
+.dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.dlg-btns button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:8px;cursor:pointer}
+.ghost{background:none;border:1px solid var(--faint);color:var(--ink)}
+.solid{background:var(--ink);border:1px solid var(--ink);color:var(--bg)}
+.edit:focus-visible,.dlg-btns button:focus-visible,.dlg-box input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cb{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border:1.5px solid var(--faint);border-radius:5px;background:var(--bg);display:grid;place-content:center;cursor:pointer;transition:background .15s,border-color .15s}
+.cb:hover{border-color:var(--ink)}
+.cb::after{content:"";width:10px;height:6px;border-left:2px solid var(--bg);border-bottom:2px solid var(--bg);transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.cb:checked{background:var(--ink);border-color:var(--ink)}
+.cb:checked::after{opacity:1}
+.amt{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb:checked+.amt{text-decoration:line-through;color:var(--faint)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px 3px 8px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-done{background:var(--g-bg);color:var(--g)}.p-part{background:var(--a-bg);color:var(--a)}.p-none{background:var(--r-bg);color:var(--r)}.p-recv{background:var(--n-bg);color:var(--sub)}
+.empty{padding:28px;text-align:center;color:var(--sub)}
+h3{font-size:16px;margin:40px 0 10px}
+.cost td,.cost th{white-space:nowrap}.cost td.num,.cost th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cost td:first-child{white-space:normal;font-weight:500}
+.notes{color:var(--sub);font-size:13px;margin:12px 0 0;padding-left:1.1em}
+.notes li{margin:2px 0}
+@media(max-width:860px){.cards{grid-template-columns:minmax(0,1fr)}.owed{text-align:left}}
+@media(max-width:640px){
+ .people thead{display:none}
+ .people tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:14px 4px;border-bottom:1px solid var(--rule)}
+ .people td{border:0;padding:0}
+ .people td.name{font-size:16px}
+ .people td.st{justify-self:end}
+ .people td.lane{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+ .people td.lane::before{content:attr(data-l);font-size:13px;color:var(--sub)}
+ .people td.lane.na-row{display:none}
+ .people td.rest{grid-column:1/-1;display:flex;gap:14px;flex-wrap:wrap;padding-top:6px}
+ .people td.rest::before{content:"残り";font-size:13px;color:var(--sub)}
+ .cost{font-size:13px}.cost th,.cost td{padding:8px 8px}
+}
+@media(prefers-reduced-motion:reduce){.bar i,.cb{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>湯沢旅行 集金チェック</h1>
+      <p class="lead">2026.12.27 – 12.29　支払い状況（音乃が更新しています・自動で最新に）</p>
+    </div>
+    <div class="owed"><span>音乃が受け取る残り</span><b id="owedO">—</b><span id="owedR"></span></div>
+  </div>
+
+  <section class="cards" id="cards" aria-label="費用ごとの進み具合"></section>
+
+  <div class="bar-row">
+    <div class="tabs" id="tabs" role="group" aria-label="表示の絞り込み"></div>
+    <div class="tools"><span class="sync" id="sync">読み込み中…</span><button class="edit" id="editBtn" type="button">音乃用</button></div>
+  </div>
+
+  <p class="enote" id="editNote" hidden>編集中：チェックを押すとすぐ保存され、みんなの画面にも反映されます</p>
+  <div class="tbl">
+    <table class="people">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <h3>費用</h3>
+  <div class="tbl">
+    <table class="cost">
+      <thead><tr><th>項目</th><th class="num">実費の総額</th><th class="num">1人あたり</th><th class="num">払う人</th><th class="num">集める合計</th><th class="num">受取済み</th><th class="num">残り</th></tr></thead>
+      <tbody id="cost"></tbody>
+    </table>
+  </div>
+  <ul class="notes">
+    <li>東京⇄ガーラ湯沢 新幹線：15,060円 × 12人 ＝ 180,720円（領収書 R001〜R005）。音乃の分は本人負担。</li>
+    <li>ヴィラ代：21,400円で統一。21,400円 × 13人 ＝ 278,200円で、実費 278,540円との差 340円は音乃が負担。</li>
+    <li>名古屋→東京 新幹線：90,400円 ÷ 8人 ＝ 1人 11,300円（良香が集計）。良香の分は本人負担。</li>
+  </ul>
+</div>
+
+<div class="dlg" id="pinDlg" hidden><form class="dlg-box" id="pinForm"><h2>音乃用の編集</h2><p>暗証番号を入れると、このスマホでチェックを付けられるようになります。</p><label for="pinIn">暗証番号</label><input id="pinIn" type="password" autocomplete="current-password"><p class="err" id="pinErr" role="alert"></p><div class="dlg-btns"><button type="button" id="pinCancel" class="ghost">やめる</button><button type="submit" class="solid">編集をはじめる</button></div></form></div>
+
+<script>
+{
+/* ▼ Apps Script を「デプロイ」したときの URL（…/exec で終わるもの）を貼る */
+const API_URL="https://script.google.com/macros/s/AKfycbwmbmOlIzN4Clk_LexP9hYaEhFXCR7sPVnVf08LB-chDOzDEy9xw_MXFi3qshE1ChF2/exec";
+
+const P=["あゆむ","けんと","しゅんすけ","せいご","にしかわ","はやと","みさき","ミチヒロ","みひろ🍬","りょうすけ","りょうま","良香","音乃"];
+const L=[
+ {name:"名古屋→東京 新幹線",short:"名古屋→東京",to:"良香",cost:90400,rate:11300,who:["せいご","しゅんすけ","けんと","りょうま","みひろ🍬","みさき","りょうすけ"]},
+ {name:"東京⇄ガーラ湯沢 新幹線",short:"東京⇄ガーラ湯沢",to:"音乃",cost:180720,rate:15060,who:P.filter(x=>x!=="あゆむ"&&x!=="音乃")},
+ {name:"ヴィラ代（12/27泊）",short:"ヴィラ代",to:"音乃",cost:278540,rate:21400,who:P.filter(x=>x!=="音乃")}
+];
+const S={checks:{"けんと":[0,0,1],"みさき":[0,0,1],"良香":[0,0,1]},filter:"all",pin:null,pending:0};
+const $=id=>document.getElementById(id);
+const yen=n=>n.toLocaleString("ja-JP")+"円";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const done=(p,i)=>!!(S.checks[p]&&S.checks[p][i]);
+const editing=()=>!!S.pin;
+try{S.pin=localStorage.getItem("yuzawa-pin")}catch(e){}
+
+function person(p){
+  let need=0,ok=0;const rest={};
+  L.forEach((l,i)=>{
+    if(!l.who.includes(p))return;
+    need++;
+    if(done(p,i)){ok++;return}
+    const cur=rest[l.to]||{sum:0,unk:false};
+    if(l.rate==null)cur.unk=true;else cur.sum+=l.rate;
+    rest[l.to]=cur;
+  });
+  return {rest,st:need===0?"recv":ok===need?"done":ok===0?"none":"part"};
+}
+const PILL={done:["p-done","完了"],part:["p-part","一部支払い"],none:["p-none","未払い"],recv:["p-recv","受取側"]};
+
+function render(){
+  document.body.classList.toggle("editing",editing());
+  $("editBtn").textContent=editing()?"編集を終わる":"音乃用";
+  $("editNote").hidden=!editing();
+  $("thead").innerHTML="<tr><th>名前</th><th>状態</th>"+L.map(l=>`<th>${l.short}<small>${l.to}へ・${l.rate==null?"未確定":yen(l.rate)}</small></th>`).join("")+"<th>残り</th></tr>";
+  const rows=P.map(nm=>({nm,...person(nm)}));
+  const counts={all:rows.length,none:0,part:0,done:0};
+  rows.forEach(r=>{if(counts[r.st]!=null)counts[r.st]++});
+  $("tabs").innerHTML=[["all","すべて"],["none","未払い"],["part","一部支払い"],["done","完了"]].map(([k,t])=>`<button class="tab" data-f="${k}" aria-pressed="${S.filter===k}">${t}<em>${counts[k]}</em></button>`).join("");
+  const vis=rows.filter(r=>S.filter==="all"||r.st===S.filter);
+  $("tbody").innerHTML=vis.length?vis.map(r=>{
+    const pi=P.indexOf(r.nm);
+    const lanes=L.map((l,i)=>{
+      if(!l.who.includes(r.nm))return `<td class="lane na-row" data-l="${l.short}"><span class="na">–</span></td>`;
+      const on=done(r.nm,i);
+      return `<td class="lane" data-l="${l.short}（${l.to}へ）"><label class="chk"><input type="checkbox" class="cb" id="c-${pi}-${i}" data-p="${pi}" data-i="${i}" ${on?"checked":""} ${editing()?"":"disabled"} aria-label="${esc(r.nm)} ${l.short}"><span class="amt">${l.rate==null?"未確定":yen(l.rate)}</span></label></td>`;
+    }).join("");
+    const ent=Object.entries(r.rest);
+    const rest=ent.length?ent.map(([to,v])=>`<div>${to}へ <b>${v.sum?yen(v.sum):""}${v.unk?(v.sum?"＋":"")+"未確定":""}</b></div>`).join(""):`<div class="z">${r.st==="recv"?"—":"なし"}</div>`;
+    const [c,t]=PILL[r.st];
+    return `<tr><td class="name">${esc(r.nm)}</td><td class="st"><span class="pill ${c}">${t}</span></td>${lanes}<td class="rest">${rest}</td></tr>`;
+  }).join(""):`<tr><td colspan="6" class="empty">該当する人はいません</td></tr>`;
+  let o=0,rg=0,unk=false;
+  rows.forEach(r=>{if(r.rest["音乃"])o+=r.rest["音乃"].sum;if(r.rest["良香"]){rg+=r.rest["良香"].sum;if(r.rest["良香"].unk)unk=true}});
+  $("owedO").textContent=yen(o);
+  $("owedR").textContent="良香へ "+(unk?(rg?yen(rg)+"＋":"")+"未確定":yen(rg));
+  $("cards").innerHTML=L.map((l,i)=>{
+    const n=l.who.length,k=l.who.filter(p=>done(p,i)).length,pct=Math.round(k/n*100);
+    return `<div class="card"><h2>${l.name}</h2><span class="to">${l.to}へ・1人 ${l.rate==null?"未確定":yen(l.rate)}</span>
+      <div class="nums"><b>${k} / ${n}人</b><span>${l.rate==null?"金額未確定":yen(l.rate*k)+" / "+yen(l.rate*n)}</span></div>
+      <div class="bar" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></div></div>`;
+  }).join("");
+  $("cost").innerHTML=L.map((l,i)=>{
+    const n=l.who.length,k=l.who.filter(p=>done(p,i)).length,r=l.rate;
+    const f=v=>r==null?"未確定":yen(v);
+    return `<tr><td>${l.name}（${l.to}へ）</td><td class="num">${yen(l.cost)}</td><td class="num">${f(r)}</td><td class="num">${n}人</td><td class="num">${f(r*n)}</td><td class="num">${f(r*k)}</td><td class="num">${f(r*(n-k))}</td></tr>`;
+  }).join("");
+}
+
+function apply(d){
+  if(!d)return;
+  if(Array.isArray(d.rates))d.rates.forEach((n,i)=>{if(L[i]&&typeof n==="number"&&n>0)L[i].rate=n});
+  if(d.rows&&typeof d.rows==="object"){
+    const ck={};P.forEach(nm=>{const v=d.rows[nm];if(Array.isArray(v))ck[nm]=v.map(x=>x===true)});
+    if(Object.keys(ck).length)S.checks=ck;
+  }
+}
+function stamp(msg){const t=new Date();$("sync").textContent=`${msg} ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}`}
+async function load(){
+  if(!API_URL){$("sync").textContent="見本の表示です（スプレッドシート未接続）";return}
+  if(S.pending)return;
+  try{
+    const res=await fetch(API_URL,{cache:"no-store"});
+    const j=await res.json();
+    if(!j.ok)throw 0;
+    if(S.pending)return;
+    apply(j.data);render();stamp("最終更新");
+  }catch(e){$("sync").textContent="読み込みに失敗しました。少し待ってから再読み込みしてください"}
+}
+async function post(body){
+  const res=await fetch(API_URL,{method:"POST",body:JSON.stringify({pin:S.pin,...body})});
+  return res.json();
+}
+function setPin(v){S.pin=v;try{v?localStorage.setItem("yuzawa-pin",v):localStorage.removeItem("yuzawa-pin")}catch(e){}}
+
+document.addEventListener("change",async e=>{
+  const t=e.target;
+  if(!t.classList||!t.classList.contains("cb")||!editing())return;
+  const nm=P[+t.dataset.p],i=+t.dataset.i,val=t.checked,id=t.id;
+  const prev=(S.checks[nm]||[false,false,false]).slice();
+  const next=prev.slice();next[i]=val;S.checks[nm]=next;
+  render();const el=$(id);if(el)el.focus();
+  if(!API_URL){$("sync").textContent="見本なので保存はされません";return}
+  S.pending++;$("sync").textContent="保存中…";
+  try{
+    const j=await post({name:nm,lane:i,value:val});
+    if(!j.ok){
+      if(j.error==="pin"){setPin(null);$("sync").textContent="暗証番号が違うため保存できませんでした"}
+      else $("sync").textContent="保存できませんでした";
+      S.checks[nm]=prev;
+    }else{if(S.pending===1)apply(j.data);stamp("保存しました")}
+  }catch(err){S.checks[nm]=prev;$("sync").textContent="通信に失敗しました。もう一度押してください"}
+  S.pending--;render();const el2=$(id);if(el2)el2.focus();
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".tab");
+  if(b){S.filter=b.dataset.f;render();const nb=document.querySelector(`.tab[data-f="${S.filter}"]`);if(nb)nb.focus()}
+  if(e.target.id==="editBtn"){
+    if(editing()){setPin(null);render();return}
+    $("pinErr").textContent="";$("pinIn").value="";$("pinDlg").hidden=false;$("pinIn").focus();
+  }
+  if(e.target.id==="pinCancel")$("pinDlg").hidden=true;
+});
+$("pinForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const v=$("pinIn").value.trim();
+  if(!v){$("pinErr").textContent="暗証番号を入れてください";return}
+  if(!API_URL){setPin(v);$("pinDlg").hidden=true;render();return}
+  $("pinErr").textContent="確認中…";
+  try{
+    S.pin=v;const j=await post({action:"check"});
+    if(j.ok){setPin(v);$("pinDlg").hidden=true;render()}
+    else{S.pin=null;$("pinErr").textContent="暗証番号が違います"}
+  }catch(err){S.pin=null;$("pinErr").textContent="通信に失敗しました"}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("pinDlg").hidden=true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+render();load();setInterval(load,30000);
+}
+</script>
+</body>
+</html>
